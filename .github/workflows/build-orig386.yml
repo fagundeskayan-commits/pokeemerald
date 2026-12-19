@@ -1,0 +1,39 @@
+name: Build Orig386 GBA ROM
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source and patch
+        uses: actions/checkout@v4
+
+      - name: Install ARM toolchain and build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi libpng-dev libyaml-dev
+
+      - name: Verify and apply Orig386 patch
+        run: |
+          test -s pokeemerald-Release3.6-Orig386.patch
+          git apply --check pokeemerald-Release3.6-Orig386.patch
+          git apply pokeemerald-Release3.6-Orig386.patch
+
+      - name: Build ROM
+        run: |
+          make modern -j2
+          test -s pokeemerald_modern.gba
+          cp pokeemerald_modern.gba pokeemerald-Orig386.gba
+
+      - name: Upload ROM
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokeemerald-Orig386
+          path: pokeemerald-Orig386.gba
+          if-no-files-found: error
+          retention-days: 14
